@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="App_Consumible.Vistas.LoginPage"
+             Title="Aplicación Consumibles">
+
+    <ScrollView Padding="24">
+        <VerticalStackLayout Spacing="14" MaximumWidthRequest="450">
+            <Label Text="Aplicativo Consumibles"
+                   FontSize="24"
+                   FontAttributes="Bold"
+                   HorizontalOptions="Center" />
+
+            <Label Text="URL Service Layer" FontAttributes="Bold"/>
+            <Entry Text="{Binding ServiceLayerUrl}"
+                   Placeholder="https://servidor:50000"
+                   Keyboard="Url" IsEnabled="False" />
+
+            <Label Text="Base de Datos SAP" FontAttributes="Bold" />
+            <Picker ItemsSource="{Binding BasesDatos}"
+                    SelectedItem="{Binding BaseDatosSeleccionada}"
+                    Title="Selecciona una sociedad"
+                    TextColor="Black"
+                    TitleColor="Gray"
+                    BackgroundColor="#F2F2F2" />
+
+            <Label Text="Usuario SAP" FontSize="12" />
+            <Entry Text="{Binding UserName}"
+                   Placeholder="manager" />
+
+            <Label Text="Contraseña" FontSize="12" />
+            <Entry Text="{Binding Password}"
+                   Placeholder="••••••••"
+                   IsPassword="True" />
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}" />
+
+            <Label Text="{Binding MensajeError}"
+                   TextColor="Red"
+                   IsVisible="{Binding TieneError}" />
+
+            <Button Text="Iniciar Sesión"
+                    Command="{Binding LoginCommand}"
+                    IsEnabled="{Binding IsNotBusy}"
+                    HeightRequest="48" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

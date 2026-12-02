@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:App_Consumible.ViewModels"
+             xmlns:modelos="clr-namespace:App_Consumible.Modelos"
+             x:Class="App_Consumible.Vistas.BajaTrasladosPage"
+             x:DataType="vm:BajaTrasladosViewModel"
+             Title="Baja por Transferencia">
+
+    <ScrollView Padding="16">
+        <VerticalStackLayout Spacing="12">
+
+            <Label Text="{Binding SeriesConfiguradas, StringFormat='Series parámetro (SERIETRASLADO): {0}'}"
+                   FontAttributes="Bold" />
+
+            <Label Text="Comentarios de salida" FontAttributes="Bold" />
+            <Entry Text="{Binding Comentarios}"
+                   Placeholder="Motivo de la baja / salida de mercancías" />
+
+            <CollectionView ItemsSource="{Binding Lineas}" HeightRequest="380">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="modelos:BajaTrasladoLineaModel">
+                        <Border Padding="10" Margin="0,4" Stroke="LightGray">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                <CheckBox Grid.Column="0"
+              IsChecked="{Binding Seleccionada}"
+              VerticalOptions="Center" />
+
+                                <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                    <Label Text="{Binding ItemCode}" FontAttributes="Bold" />
+                                    <Label Text="{Binding ItemName}" FontSize="12" />
+                                    <Label Text="{Binding CantidadTransferencia, StringFormat='Cant. traslado: {0}'}"
+               FontSize="12" />
+                                    <Label Text="{Binding StockActual, StringFormat='Stock actual (baja): {0}'}"
+               FontSize="12"
+               FontAttributes="Bold"
+               TextColor="DarkSlateBlue" />
+                                    <Label Text="{Binding EmpleadoDisplay, StringFormat='Empleado: {0}'}"
+               FontSize="11"
+               TextColor="DimGray" />
+                                </VerticalStackLayout>
+
+                                <VerticalStackLayout Grid.Column="2"
+                         VerticalOptions="Center"
+                         HorizontalOptions="End"
+                         Spacing="2">
+                                    <Label Text="{Binding WarehouseCode, StringFormat='Alm: {0}'}"
+               FontSize="12"
+               HorizontalTextAlignment="End" />
+                                    <Label Text="{Binding DocEntryTraslado, StringFormat='DocEntry: {0}'}"
+               FontSize="11"
+               FontAttributes="Bold"
+               TextColor="DimGray"
+               HorizontalTextAlignment="End" />
+                                </VerticalStackLayout>
+                            </Grid>
+
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}" />
+
+            <Button Text="Dar de baja (Salida de Mercancías)"
+                    Command="{Binding DarDeBajaCommand}"
+                    IsEnabled="{Binding IsNotBusy}"
+                    HeightRequest="50" />
+
+            <Button Text="Volver al menú"
+                    Command="{Binding VolverMenuCommand}"
+                    IsEnabled="{Binding IsNotBusy}"
+                    BackgroundColor="#E9ECEF"
+                    TextColor="#212529"
+                    HeightRequest="46" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

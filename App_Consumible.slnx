@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="App_Consumible/App_Consumible.Droid/App_Consumible.Droid.csproj">
+    <Deploy />
+  </Project>
+  <Project Path="App_Consumible/App_Consumible.WinUI/App_Consumible.WinUI.csproj">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="App_Consumible/App_Consumible/App_Consumible.csproj" />
+</Solution>

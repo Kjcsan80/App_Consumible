@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:App_Consumible.ViewModels"
+             xmlns:modelos="clr-namespace:App_Consumible.Modelos"
+             xmlns:zxing="clr-namespace:ZXing.Net.Maui.Controls;assembly=ZXing.Net.Maui.Controls"
+             x:Class="App_Consumible.Vistas.SalidaMercaciasPage"
+             x:DataType="vm:SalidaMercaciasViewModel"
+             Title="Salida de Mercancías">
+
+    <ScrollView Padding="16">
+        <VerticalStackLayout Spacing="12">
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Label Grid.Column="0"
+                       Text="Empleado de Venta (U_Empleado)"
+                       FontAttributes="Bold"
+                       VerticalOptions="Center" />
+                <Button Grid.Column="1"
+                        Text="Cámara Empleado"
+                        Command="{Binding AlternarCamaraEmpleadoCommand}">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button"
+                                     Binding="{Binding CamaraEmpleadoActiva}"
+                                     Value="True">
+                            <Setter Property="Text" Value="Ocultar cámara" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Entry Grid.Column="0"
+                       Text="{Binding CodigoEmpleadoBusqueda}"
+                       Placeholder="Código o QR del empleado"
+                       ReturnCommand="{Binding BuscarSeleccionarEmpleadoCommand}" />
+                <Button Grid.Column="1"
+                        Text="Buscar"
+                        Command="{Binding BuscarSeleccionarEmpleadoCommand}" />
+            </Grid>
+
+            <Picker ItemsSource="{Binding EmpleadosVenta}"
+                    ItemDisplayBinding="{Binding Display}"
+                    SelectedItem="{Binding EmpleadoSeleccionado}" />
+
+            <Border IsVisible="{Binding CamaraEmpleadoActiva}"
+                    HeightRequest="220"
+                    Stroke="Teal"
+                    StrokeThickness="2">
+                <Grid RowDefinitions="*,Auto">
+                    <zxing:CameraBarcodeReaderView Grid.Row="0"
+                                                   x:Name="BarcodeReaderEmpleadoView"
+                                                   IsDetecting="{Binding IsDetectingEmpleado}"
+                                                   BarcodesDetected="OnBarcodesEmpleadoDetected" />
+                    <Border Grid.Row="1"
+                            BackgroundColor="#CC000000"
+                            Padding="8,4">
+                        <Label Text="{Binding EstadoEscaneoEmpleado}"
+                               TextColor="White"
+                               FontSize="12"
+                               HorizontalTextAlignment="Center" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <Label Text="Almacén de Salida" FontAttributes="Bold" />
+            <Picker ItemsSource="{Binding Almacenes}"
+                    ItemDisplayBinding="{Binding Display}"
+                    SelectedItem="{Binding AlmacenSalida}" />
+
+            <Label Text="Comentarios" FontAttributes="Bold" />
+            <Entry Text="{Binding Comentarios}"
+                   Placeholder="Motivo o referencia de la salida" />
+
+            <BoxView HeightRequest="1" Color="LightGray" />
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Label Grid.Column="0"
+                       Text="Artículo (Código, QR o Barras)"
+                       FontAttributes="Bold"
+                       VerticalOptions="Center" />
+                <Button Grid.Column="1"
+                        Text="Cámara QR / Barras"
+                        Command="{Binding AlternarCamaraCommand}">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button"
+                                     Binding="{Binding CamaraActiva}"
+                                     Value="True">
+                            <Setter Property="Text" Value="Ocultar cámara" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+            </Grid>
+
+            <Border IsVisible="{Binding CamaraActiva}"
+                    HeightRequest="240"
+                    Stroke="DodgerBlue"
+                    StrokeThickness="2">
+                <Grid RowDefinitions="*,Auto">
+                    <zxing:CameraBarcodeReaderView Grid.Row="0"
+                                                   x:Name="BarcodeReaderView"
+                                                   IsDetecting="{Binding IsDetecting}"
+                                                   BarcodesDetected="OnBarcodesDetected" />
+                    <Border Grid.Row="1"
+                            BackgroundColor="#CC000000"
+                            Padding="8,4">
+                        <Label Text="{Binding EstadoEscaneo}"
+                               TextColor="White"
+                               FontSize="12"
+                               HorizontalTextAlignment="Center" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <Entry Grid.Column="0"
+                       Text="{Binding CodigoBusqueda}"
+                       Placeholder="Código, QR o EAN"
+                       ReturnCommand="{Binding BuscarAgregarArticuloCommand}" />
+                <Entry Grid.Column="1"
+                       Text="{Binding CantidadNueva}"
+                       Keyboard="Numeric"
+                       WidthRequest="80"
+                       Placeholder="Cant." />
+                <Button Grid.Column="2"
+                        Text="Agregar"
+                        Command="{Binding BuscarAgregarArticuloCommand}" />
+            </Grid>
+
+            <CollectionView ItemsSource="{Binding Lineas}" HeightRequest="240">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="modelos:DetalleTrasladoModel">
+                        <Border Padding="10" Margin="0,4" Stroke="LightGray">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                <VerticalStackLayout Grid.Column="0">
+                                    <Label Text="{Binding ItemCode}" FontAttributes="Bold" />
+                                    <Label Text="{Binding ItemName}" FontSize="12" />
+                                    <Label Text="{Binding StockDisponible, StringFormat='Stock almacén: {0}'}"
+                                           FontSize="11"
+                                           TextColor="Gray" />
+                                </VerticalStackLayout>
+                                <Label Grid.Column="1"
+                                       Text="{Binding Cantidad, StringFormat='Cant: {0}'}"
+                                       VerticalOptions="Center"
+                                       FontAttributes="Bold" />
+                                <Button Grid.Column="2"
+                                        Text="X"
+                                        BackgroundColor="IndianRed"
+                                        TextColor="White"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.EliminarLineaCommand}"
+                                        CommandParameter="{Binding .}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}" />
+
+            <Button Text="Crear Salida de Mercancías"
+                    Command="{Binding CrearSalidaCommand}"
+                    IsEnabled="{Binding IsNotBusy}"
+                    HeightRequest="50" />
+
+            <Button Text="Volver al menú"
+                    Command="{Binding VolverMenuCommand}"
+                    IsEnabled="{Binding IsNotBusy}"
+                    BackgroundColor="#E9ECEF"
+                    TextColor="#212529"
+                    HeightRequest="46" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

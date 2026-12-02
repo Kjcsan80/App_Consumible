@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="App_Consumible.Vistas.MenuPrincipalPage"
+             Title="Menú de Consumibles">
+
+    <ScrollView Padding="24">
+        <VerticalStackLayout Spacing="20" MaximumWidthRequest="450" VerticalOptions="Center">
+
+            <Label Text="Seleccione una operación"
+                   FontSize="22"
+                   FontAttributes="Bold"
+                   HorizontalOptions="Center"
+                   Margin="0,0,0,10" />
+
+            <!-- Opción 1: Salida de Mercancías -->
+            <Border StrokeShape="RoundRectangle 12"
+                    Stroke="#E0E0E0"
+                    BackgroundColor="#F9F9F9"
+                    Padding="20">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding IrASalidaMercanciasCommand}" />
+                </Border.GestureRecognizers>
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Salida de Mercancías"
+                           FontSize="18"
+                           FontAttributes="Bold"
+                           TextColor="#1A1A1A" />
+                    <Label Text="Registrar consumos o salidas directas de inventario (OIGE)"
+                           FontSize="13"
+                           TextColor="#666666" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Opción 2: Solicitud de Traslado -->
+            <Border StrokeShape="RoundRectangle 12"
+                    Stroke="#E0E0E0"
+                    BackgroundColor="#F9F9F9"
+                    Padding="20">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding IrASolicitudTrasladoCommand}" />
+                </Border.GestureRecognizers>
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Traslado de Materiales"
+                           FontSize="18"
+                           FontAttributes="Bold"
+                           TextColor="#1A1A1A" />
+                    <Label Text="Generar requerimientos de transferencia entre almacenes (OWTQ)"
+                           FontSize="13"
+                           TextColor="#666666" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Opción 3: Baja por Transferencia -->
+            <Border StrokeShape="RoundRectangle 12"
+                    Stroke="#E0E0E0"
+                    BackgroundColor="#F9F9F9"
+                    Padding="20">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding IrABajaTrasladosCommand}" />
+                </Border.GestureRecognizers>
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Baja por Transferencia"
+                           FontSize="18"
+                           FontAttributes="Bold"
+                           TextColor="#1A1A1A" />
+                    <Label Text="Dar de baja artículos transferidos según stock actual (OIGE)"
+                           FontSize="13"
+                           TextColor="#666666" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Button Text="Cerrar Sesión"
+                    Command="{Binding CerrarSesionCommand}"
+                    BackgroundColor="Transparent"
+                    TextColor="#D32F2F"
+                    Margin="0,20,0,0" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
