@@ -18,7 +18,7 @@
                        VerticalOptions="Center" />
                 <Button Grid.Column="1"
                         Text="Cámara Empleado"
-                        Command="{Binding AlternarCamaraEmpleadoCommand}">
+                        Clicked="OnAlternarCamaraEmpleadoClicked">
                     <Button.Triggers>
                         <DataTrigger TargetType="Button"
                                      Binding="{Binding CamaraEmpleadoActiva}"
@@ -81,7 +81,7 @@
                        VerticalOptions="Center" />
                 <Button Grid.Column="1"
                         Text="Cámara QR / Barras"
-                        Command="{Binding AlternarCamaraCommand}">
+                        Clicked="OnAlternarCamaraClicked">
                     <Button.Triggers>
                         <DataTrigger TargetType="Button"
                                      Binding="{Binding CamaraActiva}"

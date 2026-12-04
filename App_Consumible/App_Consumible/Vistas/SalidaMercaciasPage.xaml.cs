@@ -12,6 +12,7 @@ public partial class SalidaMercaciasPage : ContentPage
 {
     private readonly SalidaMercaciasViewModel _viewModel;
     private bool _solicitandoPermiso;
+    private bool _cargandoCatalogos;
 
     public SalidaMercaciasPage(SalidaMercaciasViewModel viewModel)
     {
@@ -50,11 +51,28 @@ public partial class SalidaMercaciasPage : ContentPage
     {
         base.OnAppearing();
 
-        await AsegurarPermisoCamaraAsync(solicitarSiFalta: false);
-
-        if (_viewModel.Almacenes.Count == 0 && _viewModel.CargarCatalogosCommand.CanExecute(null))
+        try
         {
-            _viewModel.CargarCatalogosCommand.Execute(null);
+            await AsegurarPermisoCamaraAsync(solicitarSiFalta: false);
+
+            if (!_cargandoCatalogos
+                && _viewModel.Almacenes.Count == 0
+                && _viewModel.CargarCatalogosCommand.CanExecute(null))
+            {
+                _cargandoCatalogos = true;
+                try
+                {
+                    await _viewModel.CargarCatalogosAsync();
+                }
+                finally
+                {
+                    _cargandoCatalogos = false;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Error", $"Error al iniciar la vista: {ex.Message}", "OK");
         }
     }
 
@@ -84,26 +102,64 @@ public partial class SalidaMercaciasPage : ContentPage
 
     private async void OnAlternarCamaraClicked(object sender, EventArgs e)
     {
-        if (_viewModel.CamaraActiva)
+        try
         {
+            if (_viewModel.CamaraActiva)
+            {
+                _viewModel.AlternarCamaraCommand.Execute(null);
+                return;
+            }
+
+            bool concedido = await AsegurarPermisoCamaraAsync(solicitarSiFalta: true);
+            if (!concedido)
+            {
+                _viewModel.CamaraActiva = false;
+                _viewModel.IsDetecting = false;
+                _viewModel.EstadoEscaneo = "Permiso de cámara denegado";
+                await DisplayAlert(
+                    "Permiso requerido",
+                    "Habilita el permiso de cámara para escanear códigos.",
+                    "OK");
+                return;
+            }
+
             _viewModel.AlternarCamaraCommand.Execute(null);
-            return;
         }
-
-        bool concedido = await AsegurarPermisoCamaraAsync(solicitarSiFalta: true);
-        if (!concedido)
+        catch (Exception ex)
         {
-            _viewModel.CamaraActiva = false;
-            _viewModel.IsDetecting = false;
-            _viewModel.EstadoEscaneo = "Permiso de cámara denegado";
-            await DisplayAlert(
-                "Permiso requerido",
-                "Habilita el permiso de cámara en la configuración de Android para escanear códigos.",
-                "OK");
-            return;
+            await DisplayAlert("Error de cámara", ex.Message, "OK");
         }
+    }
 
-        _viewModel.AlternarCamaraCommand.Execute(null);
+    private async void OnAlternarCamaraEmpleadoClicked(object sender, EventArgs e)
+    {
+        try
+        {
+            if (_viewModel.CamaraEmpleadoActiva)
+            {
+                _viewModel.AlternarCamaraEmpleadoCommand.Execute(null);
+                return;
+            }
+
+            bool concedido = await AsegurarPermisoCamaraAsync(solicitarSiFalta: true);
+            if (!concedido)
+            {
+                _viewModel.CamaraEmpleadoActiva = false;
+                _viewModel.IsDetectingEmpleado = false;
+                _viewModel.EstadoEscaneoEmpleado = "Permiso de cámara denegado";
+                await DisplayAlert(
+                    "Permiso requerido",
+                    "Habilita el permiso de cámara para escanear códigos.",
+                    "OK");
+                return;
+            }
+
+            _viewModel.AlternarCamaraEmpleadoCommand.Execute(null);
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Error de cámara", ex.Message, "OK");
+        }
     }
 
     private async Task<bool> AsegurarPermisoCamaraAsync(bool solicitarSiFalta)
@@ -136,9 +192,17 @@ public partial class SalidaMercaciasPage : ContentPage
         var primero = e.Results?.FirstOrDefault();
         if (primero == null || string.IsNullOrWhiteSpace(primero.Value)) return;
 
+        string codigo = primero.Value;
         MainThread.BeginInvokeOnMainThread(async () =>
         {
-            await _viewModel.ProcesarCodigoEscaneadoAsync(primero.Value);
+            try
+            {
+                await _viewModel.ProcesarCodigoEscaneadoAsync(codigo);
+            }
+            catch (Exception ex)
+            {
+                await DisplayAlert("Error al escanear", ex.Message, "OK");
+            }
         });
     }
 
@@ -147,9 +211,17 @@ public partial class SalidaMercaciasPage : ContentPage
         var primero = e.Results?.FirstOrDefault();
         if (primero == null || string.IsNullOrWhiteSpace(primero.Value)) return;
 
+        string codigo = primero.Value;
         MainThread.BeginInvokeOnMainThread(async () =>
         {
-            await _viewModel.ProcesarCodigoEmpleadoEscaneadoAsync(primero.Value);
+            try
+            {
+                await _viewModel.ProcesarCodigoEmpleadoEscaneadoAsync(codigo);
+            }
+            catch (Exception ex)
+            {
+                await DisplayAlert("Error al escanear empleado", ex.Message, "OK");
+            }
         });
     }
 }

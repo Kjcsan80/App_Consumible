@@ -24,10 +24,10 @@ public class SalidaMercaciasViewModel : INotifyPropertyChanged
     private decimal _cantidadNueva = 1;
     private bool _isBusy;
     private bool _camaraActiva;
-    private bool _isDetecting = true;
+    private bool _isDetecting;
     private string _estadoEscaneo = "Cámara apagada";
     private bool _camaraEmpleadoActiva;
-    private bool _isDetectingEmpleado = true;
+    private bool _isDetectingEmpleado;
     private string _estadoEscaneoEmpleado = "Cámara apagada";
     private string? _ultimoCodigoEscaneado;
     private DateTime _ultimaLecturaUtc = DateTime.MinValue;
@@ -381,14 +381,13 @@ public class SalidaMercaciasViewModel : INotifyPropertyChanged
         _ultimoCodigoEmpleadoEscaneado = limpio;
         _ultimaLecturaEmpleadoUtc = ahora;
 
+        // Cerrar cámara y detener detección inmediatamente tras leer
         IsDetectingEmpleado = false;
+        CamaraEmpleadoActiva = false;
         EstadoEscaneoEmpleado = $"Leído: {limpio}";
         CodigoEmpleadoBusqueda = limpio;
-        CamaraEmpleadoActiva = false;
 
         await BuscarYSeleccionarEmpleadoAsync();
-
-        IsDetectingEmpleado = true;
     }
 
     private async Task BuscarYSeleccionarEmpleadoAsync()
@@ -427,14 +426,13 @@ public class SalidaMercaciasViewModel : INotifyPropertyChanged
         _ultimoCodigoEscaneado = limpio;
         _ultimaLecturaUtc = ahora;
 
+        // Cerrar cámara y detener detección inmediatamente tras leer
         IsDetecting = false;
+        CamaraActiva = false;
         EstadoEscaneo = $"Leído: {limpio}";
         CodigoBusqueda = limpio;
-        CamaraActiva = false;
 
         await BuscarYAgregarArticuloAsync();
-
-        IsDetecting = true;
     }
 
     private async Task BuscarYAgregarArticuloAsync()
