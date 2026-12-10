@@ -26,13 +26,13 @@
                            FontSize="18"
                            FontAttributes="Bold"
                            TextColor="#1A1A1A" />
-                    <Label Text="Registrar consumos o salidas directas de inventario (OIGE)"
+                    <Label Text="Registrar consumos o salidas directas de inventario "
                            FontSize="13"
                            TextColor="#666666" />
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Opción 2: Solicitud de Traslado -->
+            <!-- Opción 2: Solicitud de Traslado --><!--
             <Border StrokeShape="RoundRectangle 12"
                     Stroke="#E0E0E0"
                     BackgroundColor="#F9F9F9"
@@ -49,9 +49,9 @@
                            FontSize="13"
                            TextColor="#666666" />
                 </VerticalStackLayout>
-            </Border>
+            </Border>-->
 
-            <!-- Opción 3: Baja por Transferencia -->
+            <!-- Opción 3: Baja por Transferencia --><!--
             <Border StrokeShape="RoundRectangle 12"
                     Stroke="#E0E0E0"
                     BackgroundColor="#F9F9F9"
@@ -68,7 +68,7 @@
                            FontSize="13"
                            TextColor="#666666" />
                 </VerticalStackLayout>
-            </Border>
+            </Border>-->
 
             <Button Text="Cerrar Sesión"
                     Command="{Binding CerrarSesionCommand}"

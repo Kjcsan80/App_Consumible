@@ -1,5 +1,5 @@
 {
   "ServiceLayerUrl": "https://192.168.1.27:50000",
   "AllowInvalidCerts": true,
-  "Databases": [ "PRB_XONI","INOX_PROD","FANAQ_PROD","SBO_INOXFORNIEC"]
+  "Databases": [ "PRB_XONI", "INOX_PROD", "FANAQ_PROD", "SBO_INOXFORNIEC" ]
 }

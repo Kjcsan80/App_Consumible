@@ -11,37 +11,60 @@
     <ScrollView Padding="16">
         <VerticalStackLayout Spacing="12">
 
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <Label Grid.Column="0"
+            <Grid ColumnDefinitions="*,150,Auto"
+                  RowDefinitions="Auto,Auto"
+                  ColumnSpacing="8"
+                  RowSpacing="6">
+                <Label Grid.Row="0"
+                       Grid.Column="0"
                        Text="Empleado de Venta (U_Empleado)"
                        FontAttributes="Bold"
                        VerticalOptions="Center" />
-                <Button Grid.Column="1"
-                        Text="Cámara Empleado"
-                        Clicked="OnAlternarCamaraEmpleadoClicked">
-                    <Button.Triggers>
-                        <DataTrigger TargetType="Button"
-                                     Binding="{Binding CamaraEmpleadoActiva}"
-                                     Value="True">
-                            <Setter Property="Text" Value="Ocultar cámara" />
-                        </DataTrigger>
-                    </Button.Triggers>
-                </Button>
-            </Grid>
+                <Label Grid.Row="0"
+                       Grid.Column="1"
+                       Text="Código Empleado SAP"
+                       FontAttributes="Bold"
+                       VerticalOptions="Center" />
 
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <Entry Grid.Column="0"
-                       Text="{Binding CodigoEmpleadoBusqueda}"
+                <Entry Grid.Row="1"
+                       Grid.Column="0"
+                       Text="{Binding CodigoEmpleadoBusqueda, Mode=TwoWay}"
                        Placeholder="Código o QR del empleado"
                        ReturnCommand="{Binding BuscarSeleccionarEmpleadoCommand}" />
-                <Button Grid.Column="1"
+
+                <Entry Grid.Row="1"
+                       Grid.Column="1"
+                       Text="{Binding EmpleadoSeleccionado.SalesEmployeeCode, Mode=OneWay}"
+                       IsReadOnly="True"
+                       IsEnabled="False"
+                       BackgroundColor="#F1F3F5"
+                       TextColor="#212529"
+                       Placeholder="Cód. SAP" />
+
+                <Button Grid.Row="1"
+                        Grid.Column="2"
                         Text="Buscar"
                         Command="{Binding BuscarSeleccionarEmpleadoCommand}" />
             </Grid>
 
-            <Picker ItemsSource="{Binding EmpleadosVenta}"
+            <Button Text="Cámara Empleado"
+                    IsVisible="False"
+                    IsEnabled="False"
+                    Clicked="OnAlternarCamaraEmpleadoClicked">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button"
+                                 Binding="{Binding CamaraEmpleadoActiva}"
+                                 Value="True">
+                        <Setter Property="Text" Value="Ocultar cámara" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+
+            <Picker x:Name="EmpleadoPicker"
+                    ItemsSource="{Binding EmpleadosVenta}"
                     ItemDisplayBinding="{Binding Display}"
-                    SelectedItem="{Binding EmpleadoSeleccionado}" />
+                    SelectedItem="{Binding EmpleadoSeleccionado}"
+                    SelectedIndexChanged="OnEmpleadoPickerSelectedIndexChanged" />
 
             <Border IsVisible="{Binding CamaraEmpleadoActiva}"
                     HeightRequest="220"
@@ -81,6 +104,8 @@
                        VerticalOptions="Center" />
                 <Button Grid.Column="1"
                         Text="Cámara QR / Barras"
+                        IsVisible="False"
+                        IsEnabled="False"
                         Clicked="OnAlternarCamaraClicked">
                     <Button.Triggers>
                         <DataTrigger TargetType="Button"
@@ -112,16 +137,20 @@
                 </Grid>
             </Border>
 
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <Grid ColumnDefinitions="*,90,Auto" ColumnSpacing="8">
                 <Entry Grid.Column="0"
-                       Text="{Binding CodigoBusqueda}"
+                       x:Name="CodigoArticuloEntry"
+                       Text="{Binding CodigoBusqueda, Mode=TwoWay}"
                        Placeholder="Código, QR o EAN"
-                       ReturnCommand="{Binding BuscarAgregarArticuloCommand}" />
+                       Focused="OnCodigoArticuloEntryFocused"
+                       Completed="OnCodigoArticuloEntryCompleted"
+                       ReturnCommand="{Binding RegistrarCodigoArticuloEnterCommand}" />
                 <Entry Grid.Column="1"
-                       Text="{Binding CantidadNueva}"
+                       x:Name="CantidadEntry"
+                       Text="{Binding CantidadNueva, Mode=TwoWay}"
                        Keyboard="Numeric"
-                       WidthRequest="80"
-                       Placeholder="Cant." />
+                       Placeholder="Cant."
+                       ReturnCommand="{Binding BuscarAgregarArticuloCommand}" />
                 <Button Grid.Column="2"
                         Text="Agregar"
                         Command="{Binding BuscarAgregarArticuloCommand}" />

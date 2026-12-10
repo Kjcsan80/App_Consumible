@@ -6,7 +6,7 @@
              x:Class="App_Consumible.Vistas.SolicitudTrasladoPage"
              Title="Traslado de Materiales">
 
-    <ScrollView Padding="16">
+    <ScrollView x:Name="MainScrollView" Padding="16">
         <VerticalStackLayout Spacing="12">
 
             <!-- Botón para volver al Menú Principal -->
@@ -27,7 +27,7 @@
 
             <BoxView HeightRequest="1" Color="LightGray" />
 
-            <!-- Sección Empleado de Venta: QR + Texbox + Picker -->
+            <!-- Sección Empleado de Venta: QR + Textbox + Picker -->
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                 <Label Grid.Column="0"
                        Text="Empleado de Venta (QR, Código o Lista)"
@@ -35,7 +35,7 @@
                        VerticalOptions="Center" />
                 <Button Grid.Column="1"
                         Text="QR Empleado"
-                        Command="{Binding AlternarCamaraEmpleadoCommand}">
+                        Clicked="OnAlternarCamaraEmpleadoClicked">
                     <Button.Triggers>
                         <DataTrigger TargetType="Button"
                                      Binding="{Binding CamaraEmpleadoActiva}"
@@ -46,36 +46,19 @@
                 </Button>
             </Grid>
 
-            <!-- Cámara QR embebida para Empleado -->
-            <Border IsVisible="{Binding CamaraEmpleadoActiva}"
-                    HeightRequest="200"
-                    Stroke="DodgerBlue"
-                    StrokeThickness="2">
-                <Grid RowDefinitions="*,Auto">
-                    <zxing:CameraBarcodeReaderView Grid.Row="0"
-                                                   x:Name="BarcodeReaderEmpleadoView"
-                                                   IsDetecting="{Binding IsDetectingEmpleado}"
-                                                   BarcodesDetected="OnEmpleadoBarcodeDetected" />
-                    <Border Grid.Row="1"
-                            BackgroundColor="#CC000000"
-                            Padding="8,4">
-                        <Label Text="{Binding EstadoEscaneoEmpleado}"
-                               TextColor="White"
-                               FontSize="12"
-                               HorizontalTextAlignment="Center" />
-                    </Border>
-                </Grid>
-            </Border>
+            <Label Text="{Binding EstadoEscaneoEmpleado}"
+                   FontSize="12"
+                   TextColor="DimGray" />
 
             <!-- Textbox para digitar o recibir lectura de pistola QR/Barras -->
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                 <Entry Grid.Column="0"
                        Text="{Binding CodigoEmpleadoInput}"
                        Placeholder="Digita o escanea código/nombre del empleado"
-                       ReturnCommand="{Binding BuscarEmpleadoCommand}" IsEnabled="False"/>
+                       ReturnCommand="{Binding BuscarEmpleadoCommand}" />
                 <Button Grid.Column="1"
                         Text="Seleccionar"
-                        Command="{Binding BuscarEmpleadoCommand}" IsVisible="False"/>
+                        Command="{Binding BuscarEmpleadoCommand}" />
             </Grid>
 
             <Picker ItemsSource="{Binding EmpleadosVenta}"
@@ -84,17 +67,13 @@
 
             <Label Text="Almacén Origen" FontAttributes="Bold" />
             <Picker ItemsSource="{Binding Almacenes}"
-        ItemDisplayBinding="{Binding Display}"
-        SelectedItem="{Binding AlmacenOrigen}" />
+                    ItemDisplayBinding="{Binding Display}"
+                    SelectedItem="{Binding AlmacenOrigen}" />
 
             <Label Text="Almacén Destino" FontAttributes="Bold" />
             <Picker ItemsSource="{Binding AlmacenesDestino}"
-        ItemDisplayBinding="{Binding Display}"
-        SelectedItem="{Binding AlmacenDestino}" />
-
-
-
-
+                    ItemDisplayBinding="{Binding Display}"
+                    SelectedItem="{Binding AlmacenDestino}" />
 
             <Label Text="Comentarios" FontAttributes="Bold" />
             <Entry Text="{Binding Comentarios}"
@@ -109,7 +88,7 @@
                        VerticalOptions="Center" />
                 <Button Grid.Column="1"
                         Text="Cámara QR / Barras"
-                        Command="{Binding AlternarCamaraCommand}">
+                        Clicked="OnAlternarCamaraClicked">
                     <Button.Triggers>
                         <DataTrigger TargetType="Button"
                                      Binding="{Binding CamaraActiva}"
@@ -120,7 +99,9 @@
                 </Button>
             </Grid>
 
-            <Border IsVisible="{Binding CamaraActiva}"
+            <!-- Visor único compartido para Empleado o Artículo -->
+            <Border x:Name="CamaraContenedor"
+                    IsVisible="False"
                     HeightRequest="240"
                     Stroke="DodgerBlue"
                     StrokeThickness="2">

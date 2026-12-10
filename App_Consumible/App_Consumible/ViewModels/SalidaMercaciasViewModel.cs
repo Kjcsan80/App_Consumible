@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
@@ -21,7 +22,7 @@ public class SalidaMercaciasViewModel : INotifyPropertyChanged
     private string? _codigoEmpleadoBusqueda;
     private string? _comentarios;
     private string? _codigoBusqueda;
-    private decimal _cantidadNueva = 1;
+    private string? _cantidadNueva = string.Empty;
     private bool _isBusy;
     private bool _camaraActiva;
     private bool _isDetecting;
@@ -34,6 +35,8 @@ public class SalidaMercaciasViewModel : INotifyPropertyChanged
     private string? _ultimoCodigoEmpleadoEscaneado;
     private DateTime _ultimaLecturaEmpleadoUtc = DateTime.MinValue;
     private string? _cuentaContable;
+
+    public event Action? EnfocarCantidadSolicitado;
 
     public SalidaMercaciasViewModel(SapServiceLayerService sapService)
     {
@@ -74,6 +77,7 @@ public class SalidaMercaciasViewModel : INotifyPropertyChanged
                 : "Cámara apagada";
         });
         BuscarSeleccionarEmpleadoCommand = new Command(async () => await BuscarYSeleccionarEmpleadoAsync());
+        RegistrarCodigoArticuloEnterCommand = new Command(async () => await ProcesarEnterCodigoArticuloAsync());
         BuscarAgregarArticuloCommand = new Command(async () => await BuscarYAgregarArticuloAsync());
         EliminarLineaCommand = new Command<DetalleTrasladoModel>(linea =>
         {
@@ -123,12 +127,6 @@ public class SalidaMercaciasViewModel : INotifyPropertyChanged
             {
                 _empleadoSeleccionado = value;
                 OnPropertyChanged();
-
-                if (_empleadoSeleccionado != null)
-                {
-                    _codigoEmpleadoBusqueda = _empleadoSeleccionado.SalesEmployeeCode.ToString();
-                    OnPropertyChanged(nameof(CodigoEmpleadoBusqueda));
-                }
             }
         }
     }
@@ -172,7 +170,7 @@ public class SalidaMercaciasViewModel : INotifyPropertyChanged
         }
     }
 
-    public decimal CantidadNueva
+    public string? CantidadNueva
     {
         get => _cantidadNueva;
         set
@@ -283,10 +281,52 @@ public class SalidaMercaciasViewModel : INotifyPropertyChanged
     public ICommand AlternarCamaraCommand { get; }
     public ICommand AlternarCamaraEmpleadoCommand { get; }
     public ICommand BuscarSeleccionarEmpleadoCommand { get; }
+    public ICommand RegistrarCodigoArticuloEnterCommand { get; }
     public ICommand BuscarAgregarArticuloCommand { get; }
     public ICommand EliminarLineaCommand { get; }
     public ICommand CrearSalidaCommand { get; }
     public ICommand VolverMenuCommand { get; }
+
+    private static bool TryParseCantidadPositiva(string? texto, out decimal cantidad)
+    {
+        cantidad = 0;
+        if (string.IsNullOrWhiteSpace(texto))
+            return false;
+
+        string normalizado = texto.Trim().Replace(',', '.');
+        return decimal.TryParse(
+                   normalizado,
+                   NumberStyles.Number,
+                   CultureInfo.InvariantCulture,
+                   out cantidad)
+               && cantidad > 0;
+    }
+
+    private async Task ProcesarEnterCodigoArticuloAsync()
+    {
+        var page = GetCurrentPage();
+
+        if (AlmacenSalida == null)
+        {
+            if (page != null)
+                await page.DisplayAlert("Aviso", "Selecciona primero el almacén de salida.", "OK");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(CodigoBusqueda))
+        {
+            EnfocarCantidadSolicitado?.Invoke();
+            return;
+        }
+
+        if (!TryParseCantidadPositiva(CantidadNueva, out _))
+        {
+            EnfocarCantidadSolicitado?.Invoke();
+            return;
+        }
+
+        await BuscarYAgregarArticuloAsync();
+    }
 
     public async Task CargarCatalogosAsync()
     {
@@ -381,7 +421,6 @@ public class SalidaMercaciasViewModel : INotifyPropertyChanged
         _ultimoCodigoEmpleadoEscaneado = limpio;
         _ultimaLecturaEmpleadoUtc = ahora;
 
-        // Cerrar cámara y detener detección inmediatamente tras leer
         IsDetectingEmpleado = false;
         CamaraEmpleadoActiva = false;
         EstadoEscaneoEmpleado = $"Leído: {limpio}";
@@ -393,23 +432,30 @@ public class SalidaMercaciasViewModel : INotifyPropertyChanged
     private async Task BuscarYSeleccionarEmpleadoAsync()
     {
         var page = GetCurrentPage();
-        if (string.IsNullOrWhiteSpace(CodigoEmpleadoBusqueda)) return;
+        string? criterioRaw = CodigoEmpleadoBusqueda?.Trim();
 
-        string criterio = CodigoEmpleadoBusqueda.Trim();
+        if (string.IsNullOrWhiteSpace(criterioRaw))
+        {
+            if (EmpleadoSeleccionado != null)
+            {
+                EstadoEscaneoEmpleado = $"Seleccionado: {EmpleadoSeleccionado.Display}";
+            }
+            return;
+        }
+
         var encontrado = EmpleadosVenta.FirstOrDefault(e =>
-            e.SalesEmployeeCode.ToString().Equals(criterio, StringComparison.OrdinalIgnoreCase)
-            || (!string.IsNullOrWhiteSpace(e.Display) && e.Display.Contains(criterio, StringComparison.OrdinalIgnoreCase)));
+            e.SalesEmployeeCode.ToString().Equals(criterioRaw, StringComparison.OrdinalIgnoreCase)
+            || (!string.IsNullOrWhiteSpace(e.Display) && e.Display.Contains(criterioRaw, StringComparison.OrdinalIgnoreCase)));
 
         if (encontrado == null)
         {
-            EstadoEscaneoEmpleado = $"Empleado no encontrado: {criterio}";
+            EstadoEscaneoEmpleado = $"Empleado no encontrado: {criterioRaw}";
             if (page != null)
                 await page.DisplayAlert("No encontrado", "No existe un empleado de venta con ese código o referencia.", "OK");
             return;
         }
 
         EmpleadoSeleccionado = encontrado;
-        CodigoEmpleadoBusqueda = encontrado.SalesEmployeeCode.ToString();
         EstadoEscaneoEmpleado = $"Seleccionado: {encontrado.Display}";
     }
 
@@ -426,11 +472,16 @@ public class SalidaMercaciasViewModel : INotifyPropertyChanged
         _ultimoCodigoEscaneado = limpio;
         _ultimaLecturaUtc = ahora;
 
-        // Cerrar cámara y detener detección inmediatamente tras leer
         IsDetecting = false;
         CamaraActiva = false;
         EstadoEscaneo = $"Leído: {limpio}";
         CodigoBusqueda = limpio;
+
+        if (!TryParseCantidadPositiva(CantidadNueva, out _))
+        {
+            EnfocarCantidadSolicitado?.Invoke();
+            return;
+        }
 
         await BuscarYAgregarArticuloAsync();
     }
@@ -446,12 +497,18 @@ public class SalidaMercaciasViewModel : INotifyPropertyChanged
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(CodigoBusqueda)) return;
-
-        if (CantidadNueva <= 0)
+        if (string.IsNullOrWhiteSpace(CodigoBusqueda))
         {
             if (page != null)
-                await page.DisplayAlert("Aviso", "La cantidad debe ser mayor a cero.", "OK");
+                await page.DisplayAlert("Validación", "Ingresa o escanea el código del artículo.", "OK");
+            return;
+        }
+
+        if (!TryParseCantidadPositiva(CantidadNueva, out decimal cantidadIngresada))
+        {
+            if (page != null)
+                await page.DisplayAlert("Validación", "Ingresa una cantidad válida mayor a cero; no se permiten valores en blanco.", "OK");
+            EnfocarCantidadSolicitado?.Invoke();
             return;
         }
 
@@ -473,7 +530,7 @@ public class SalidaMercaciasViewModel : INotifyPropertyChanged
             var existente = Lineas.FirstOrDefault(l => l.ItemCode == articulo.ItemCode);
             if (existente != null)
             {
-                decimal nuevaCantidad = existente.Cantidad + CantidadNueva;
+                decimal nuevaCantidad = existente.Cantidad + cantidadIngresada;
                 int idx = Lineas.IndexOf(existente);
                 Lineas[idx] = new DetalleTrasladoModel
                 {
@@ -490,13 +547,13 @@ public class SalidaMercaciasViewModel : INotifyPropertyChanged
                     ItemCode = articulo.ItemCode,
                     ItemName = articulo.ItemName,
                     StockDisponible = articulo.CantidadEnAlmacen,
-                    Cantidad = CantidadNueva
+                    Cantidad = cantidadIngresada
                 });
             }
 
-            EstadoEscaneo = $"Agregado: {articulo.ItemCode} (+{CantidadNueva})";
+            EstadoEscaneo = $"Agregado: {articulo.ItemCode} (+{cantidadIngresada})";
             CodigoBusqueda = string.Empty;
-            CantidadNueva = 1;
+            CantidadNueva = string.Empty;
         }
         catch (Exception ex)
         {
@@ -563,6 +620,7 @@ public class SalidaMercaciasViewModel : INotifyPropertyChanged
 
                 Lineas.Clear();
                 Comentarios = string.Empty;
+                CantidadNueva = string.Empty;
                 EstadoEscaneo = "Salida registrada en SAP";
             }
             else

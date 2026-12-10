@@ -12,6 +12,13 @@ using App_Consumible.Servicios;
 
 namespace App_Consumible.ViewModels;
 
+public enum ModoEscaneoTraslado
+{
+    Ninguno,
+    Empleado,
+    Articulo
+}
+
 public class SolicitudTrasladoViewModel : INotifyPropertyChanged
 {
     private readonly SapServiceLayerService _sapService;
@@ -21,9 +28,10 @@ public class SolicitudTrasladoViewModel : INotifyPropertyChanged
     private AlmacenSapModel _almacenDestino;
     private EmpleadoVentaSapModel _empleadoSeleccionado;
     private string _codigoEmpleadoInput = string.Empty;
+    private ModoEscaneoTraslado _modoEscaneo = ModoEscaneoTraslado.Ninguno;
     private bool _camaraEmpleadoActiva;
     private bool _isDetectingEmpleado;
-    private string _estadoEscaneoEmpleado = "Apunta al código QR del empleado";
+    private string _estadoEscaneoEmpleado = "Cámara de empleado apagada";
     private string _ultimoCodigoEmpleadoEscaneado;
     private DateTime _ultimaLecturaEmpleadoUtc = DateTime.MinValue;
 
@@ -32,7 +40,7 @@ public class SolicitudTrasladoViewModel : INotifyPropertyChanged
     private decimal _cantidadNueva = 1;
     private bool _isBusy;
     private bool _camaraActiva;
-    private bool _isDetecting = true;
+    private bool _isDetecting;
     private string _estadoEscaneo = "Cámara apagada";
     private string _ultimoCodigoEscaneado;
     private DateTime _ultimaLecturaUtc = DateTime.MinValue;
@@ -58,42 +66,10 @@ public class SolicitudTrasladoViewModel : INotifyPropertyChanged
         Lineas = new ObservableCollection<DetalleTrasladoModel>();
 
         VolverAlMenuCommand = new Command(async () => await VolverAlMenuAsync());
-
-        AlternarCamaraEmpleadoCommand = new Command(() =>
-        {
-            if (!CamaraEmpleadoActiva && CamaraActiva)
-            {
-                CamaraActiva = false;
-                IsDetecting = false;
-                EstadoEscaneo = "Cámara apagada";
-            }
-
-            CamaraEmpleadoActiva = !CamaraEmpleadoActiva;
-            IsDetectingEmpleado = CamaraEmpleadoActiva;
-            EstadoEscaneoEmpleado = CamaraEmpleadoActiva
-                ? "Apunta al código QR o de barras del empleado..."
-                : "Cámara de empleado apagada";
-        });
-
+        AlternarCamaraEmpleadoCommand = new Command(AlternarCamaraEmpleado);
         BuscarEmpleadoCommand = new Command(async () => await BuscarEmpleadoAsync());
-
         CargarCatalogosCommand = new Command(async () => await CargarCatalogosAsync());
-        AlternarCamaraCommand = new Command(() =>
-        {
-            if (!CamaraActiva && CamaraEmpleadoActiva)
-            {
-                CamaraEmpleadoActiva = false;
-                IsDetectingEmpleado = false;
-                EstadoEscaneoEmpleado = "Cámara de empleado apagada";
-            }
-
-            CamaraActiva = !CamaraActiva;
-            IsDetecting = CamaraActiva;
-            EstadoEscaneo = CamaraActiva
-                ? "Apunta al código QR o de barras..."
-                : "Cámara apagada";
-        });
-
+        AlternarCamaraCommand = new Command(AlternarCamaraArticulo);
         BuscarAgregarArticuloCommand = new Command(async () => await BuscarYAgregarArticuloAsync());
         EliminarLineaCommand = new Command<DetalleTrasladoModel>(linea =>
         {
@@ -138,6 +114,12 @@ public class SolicitudTrasladoViewModel : INotifyPropertyChanged
     {
         get => _codigoEmpleadoInput;
         set { _codigoEmpleadoInput = value; OnPropertyChanged(); }
+    }
+
+    public ModoEscaneoTraslado ModoEscaneo
+    {
+        get => _modoEscaneo;
+        set { _modoEscaneo = value; OnPropertyChanged(); }
     }
 
     public bool CamaraEmpleadoActiva
@@ -211,31 +193,83 @@ public class SolicitudTrasladoViewModel : INotifyPropertyChanged
     public ICommand EliminarLineaCommand { get; }
     public ICommand CrearSolicitudCommand { get; }
 
-    private async Task<string> ObtenerBodegaParametroAsync()
+    public void CerrarCamara()
     {
-        // Si tu clase de configuración expone el almacén (por ejemplo WarehouseCode o Bodega),
-        // ajusta el nombre de la propiedad aquí:
-        var config = await _configService.ObtenerConfiguracionAsync();
+        ModoEscaneo = ModoEscaneoTraslado.Ninguno;
+        IsDetecting = false;
+        CamaraActiva = false;
+        EstadoEscaneo = "Cámara apagada";
 
-        // Ejemplo si existe una propiedad en config, con respaldo en Preferences:
-        var propBodega = config?.GetType().GetProperty("WarehouseCode")?.GetValue(config)?.ToString()
-                      ?? config?.GetType().GetProperty("Bodega")?.GetValue(config)?.ToString()
-                      ?? config?.GetType().GetProperty("WhsCode")?.GetValue(config)?.ToString();
+        IsDetectingEmpleado = false;
+        CamaraEmpleadoActiva = false;
+        EstadoEscaneoEmpleado = "Cámara de empleado apagada";
+    }
 
-        if (!string.IsNullOrWhiteSpace(propBodega))
-            return propBodega.Trim();
+    public void CerrarCamaraEmpleado()
+    {
+        if (ModoEscaneo == ModoEscaneoTraslado.Empleado)
+            ModoEscaneo = ModoEscaneoTraslado.Ninguno;
 
-        return Preferences.Default.Get("sap_almacen", string.Empty)?.Trim()
-               ?? Preferences.Default.Get("sap_bodega", string.Empty)?.Trim()
-               ?? string.Empty;
+        IsDetectingEmpleado = false;
+        CamaraEmpleadoActiva = false;
+        EstadoEscaneoEmpleado = "Cámara de empleado apagada";
+
+        if (!CamaraActiva)
+        {
+            IsDetecting = false;
+            EstadoEscaneo = "Cámara apagada";
+        }
+    }
+
+    public void CerrarCamaraArticulo()
+    {
+        if (ModoEscaneo == ModoEscaneoTraslado.Articulo)
+            ModoEscaneo = ModoEscaneoTraslado.Ninguno;
+
+        IsDetecting = false;
+        CamaraActiva = false;
+        EstadoEscaneo = "Cámara apagada";
+    }
+
+    public void AlternarCamaraEmpleado()
+    {
+        if (CamaraEmpleadoActiva && ModoEscaneo == ModoEscaneoTraslado.Empleado)
+        {
+            CerrarCamara();
+            return;
+        }
+
+        CerrarCamara();
+        _ultimoCodigoEmpleadoEscaneado = null;
+        _ultimaLecturaEmpleadoUtc = DateTime.MinValue;
+        ModoEscaneo = ModoEscaneoTraslado.Empleado;
+        CamaraEmpleadoActiva = true;
+        IsDetectingEmpleado = true;
+        IsDetecting = true;
+        EstadoEscaneoEmpleado = "Apunta al código QR o de barras del empleado...";
+        EstadoEscaneo = EstadoEscaneoEmpleado;
+    }
+
+    public void AlternarCamaraArticulo()
+    {
+        if (CamaraActiva && ModoEscaneo == ModoEscaneoTraslado.Articulo)
+        {
+            CerrarCamara();
+            return;
+        }
+
+        CerrarCamara();
+        _ultimoCodigoEscaneado = null;
+        _ultimaLecturaUtc = DateTime.MinValue;
+        ModoEscaneo = ModoEscaneoTraslado.Articulo;
+        CamaraActiva = true;
+        IsDetecting = true;
+        EstadoEscaneo = "Apunta al código QR o de barras...";
     }
 
     public async Task VolverAlMenuAsync()
     {
-        CamaraActiva = false;
-        IsDetecting = false;
-        CamaraEmpleadoActiva = false;
-        IsDetectingEmpleado = false;
+        CerrarCamara();
 
         var paginaActual = Application.Current?.Windows.FirstOrDefault()?.Page
                            ?? Application.Current?.MainPage;
@@ -263,9 +297,9 @@ public class SolicitudTrasladoViewModel : INotifyPropertyChanged
         _ultimoCodigoEmpleadoEscaneado = limpio;
         _ultimaLecturaEmpleadoUtc = ahora;
 
-        IsDetectingEmpleado = false;
-        CamaraEmpleadoActiva = false;
+        CerrarCamara();
         EstadoEscaneoEmpleado = $"Leído: {limpio}";
+        EstadoEscaneo = EstadoEscaneoEmpleado;
         CodigoEmpleadoInput = limpio;
 
         await BuscarEmpleadoAsync();
@@ -293,10 +327,12 @@ public class SolicitudTrasladoViewModel : INotifyPropertyChanged
         {
             EmpleadoSeleccionado = encontrado;
             EstadoEscaneoEmpleado = $"Seleccionado: {encontrado.Display}";
+            EstadoEscaneo = EstadoEscaneoEmpleado;
         }
         else
         {
             EstadoEscaneoEmpleado = $"No encontrado: {criterio}";
+            EstadoEscaneo = EstadoEscaneoEmpleado;
             if (page != null)
             {
                 await page.DisplayAlert(
@@ -380,14 +416,11 @@ public class SolicitudTrasladoViewModel : INotifyPropertyChanged
         _ultimoCodigoEscaneado = limpio;
         _ultimaLecturaUtc = ahora;
 
-        IsDetecting = false;
+        CerrarCamara();
         EstadoEscaneo = $"Leído: {limpio}";
         CodigoBusqueda = limpio;
-        CamaraActiva = false;
 
         await BuscarYAgregarArticuloAsync();
-
-        IsDetecting = true;
     }
 
     private async Task BuscarYAgregarArticuloAsync()
@@ -465,7 +498,6 @@ public class SolicitudTrasladoViewModel : INotifyPropertyChanged
         }
     }
 
-
     private async Task CrearSolicitudAsync()
     {
         var page = Application.Current?.MainPage;
@@ -539,86 +571,10 @@ public class SolicitudTrasladoViewModel : INotifyPropertyChanged
         }
     }
 
-    //private async Task CrearSolicitudAsync()
-    //{
-    //    var page = Application.Current?.MainPage;
-
-    //    if (AlmacenOrigen == null || AlmacenDestino == null)
-    //    {
-    //        if (page != null)
-    //            await page.DisplayAlert("Validación", "Selecciona almacén de origen y destino.", "OK");
-    //        return;
-    //    }
-
-    //    if (AlmacenOrigen.WhsCode == AlmacenDestino.WhsCode)
-    //    {
-    //        if (page != null)
-    //            await page.DisplayAlert("Validación", "El almacén de origen y destino no pueden ser iguales.", "OK");
-    //        return;
-    //    }
-
-    //    if (Lineas.Count == 0)
-    //    {
-    //        if (page != null)
-    //            await page.DisplayAlert("Validación", "Agrega al menos un artículo a la Transferencia de Stock.", "OK");
-    //        return;
-    //    }
-
-    //    IsBusy = true;
-    //    try
-    //    {
-    //        var lineasSap = Lineas.Select(l => new DetalleTrasladoModel
-    //        {
-    //            ItemCode = l.ItemCode,
-    //            Cantidad = l.Cantidad
-    //        }).ToList();
-
-    //        var resultado = await _sapService.CrearSolicitudTrasladoAsync(
-    //            AlmacenOrigen.WhsCode,
-    //            AlmacenDestino.WhsCode,
-    //            Comentarios ?? string.Empty,
-    //            EmpleadoSeleccionado?.SalesEmployeeCode,
-    //            lineasSap);
-
-    //        if (resultado.Exito)
-    //        {
-    //            if (page != null)
-    //            {
-    //                await page.DisplayAlert(
-    //                    "Éxito",
-    //                    $"Solicitud creada. DocNum: {resultado.DocNum} (DocEntry: {resultado.DocEntry})",
-    //                    "OK");
-    //            }
-
-    //            Lineas.Clear();
-    //            Comentarios = string.Empty;
-    //            EstadoEscaneo = "Solicitud enviada a SAP";
-    //        }
-    //        else
-    //        {
-    //            if (page != null)
-    //                await page.DisplayAlert("Error SAP", resultado.Error, "OK");
-    //        }
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        if (page != null)
-    //            await page.DisplayAlert("Error", ex.Message, "OK");
-    //    }
-    //    finally
-    //    {
-    //        IsBusy = false;
-    //    }
-    //}
-
-
     private async Task<string?> ObtenerSerieTrasladoSeguroAsync()
     {
         try
         {
-            // Si tu SapServiceLayerService tiene un método genérico para leer GG_TABLA_PARAMETROS
-            // (por ejemplo ObtenerValorParametroAsync("APPCONS", "SERIETRASLADO")), úsalo aquí.
-            // Si solo tienes ObtenerBodegaPredeterminadaAsync, verifica si acepta cualquier campo:
             return await _sapService.ObtenerBodegaPredeterminadaAsync("APPCONS", "SERIETRASLADO");
         }
         catch
@@ -639,24 +595,11 @@ public class SolicitudTrasladoViewModel : INotifyPropertyChanged
         }
     }
 
-
     private async Task<string?> ObtenerBodegaPredeterminadadestinoSeguroAsync()
     {
         try
         {
             return await _sapService.ObtenerBodegaPredeterminadaAsync("APPCONS", "BODEGADESTINO");
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    private async Task<string?> ObtenerCuentaPredeterminadaSeguroAsync()
-    {
-        try
-        {
-            return await _sapService.ObtenerCuentaPredeterminadaAsync("APPCONS", "CUENTA");
         }
         catch
         {

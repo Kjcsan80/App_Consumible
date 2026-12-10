@@ -49,10 +49,14 @@ public partial class SalidaMercaciasPage : ContentPage
 
     protected override async void OnAppearing()
     {
+        _viewModel.EnfocarCantidadSolicitado -= OnEnfocarCantidadSolicitado;
+        _viewModel.EnfocarCantidadSolicitado += OnEnfocarCantidadSolicitado;
+
         base.OnAppearing();
 
         try
         {
+            ApagarCamara();
             await AsegurarPermisoCamaraAsync(solicitarSiFalta: false);
 
             if (!_cargandoCatalogos
@@ -78,13 +82,40 @@ public partial class SalidaMercaciasPage : ContentPage
 
     protected override void OnDisappearing()
     {
+        _viewModel.EnfocarCantidadSolicitado -= OnEnfocarCantidadSolicitado;
         base.OnDisappearing();
-
         ApagarCamara();
+    }
+
+    protected override bool OnBackButtonPressed()
+    {
+        _viewModel.EnfocarCantidadSolicitado -= OnEnfocarCantidadSolicitado;
+        ApagarCamara();
+        return base.OnBackButtonPressed();
+    }
+
+    private void OnEnfocarCantidadSolicitado()
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            CantidadEntry?.Focus();
+        });
     }
 
     private void ApagarCamara()
     {
+        if (BarcodeReaderView != null)
+        {
+            BarcodeReaderView.IsDetecting = false;
+            BarcodeReaderView.IsEnabled = false;
+        }
+
+        if (BarcodeReaderEmpleadoView != null)
+        {
+            BarcodeReaderEmpleadoView.IsDetecting = false;
+            BarcodeReaderEmpleadoView.IsEnabled = false;
+        }
+
         if (_viewModel.CamaraActiva || _viewModel.IsDetecting)
         {
             _viewModel.CamaraActiva = false;
@@ -123,6 +154,9 @@ public partial class SalidaMercaciasPage : ContentPage
                 return;
             }
 
+            if (BarcodeReaderView != null)
+                BarcodeReaderView.IsEnabled = true;
+
             _viewModel.AlternarCamaraCommand.Execute(null);
         }
         catch (Exception ex)
@@ -153,6 +187,9 @@ public partial class SalidaMercaciasPage : ContentPage
                     "OK");
                 return;
             }
+
+            if (BarcodeReaderEmpleadoView != null)
+                BarcodeReaderEmpleadoView.IsEnabled = true;
 
             _viewModel.AlternarCamaraEmpleadoCommand.Execute(null);
         }
@@ -192,7 +229,7 @@ public partial class SalidaMercaciasPage : ContentPage
         var primero = e.Results?.FirstOrDefault();
         if (primero == null || string.IsNullOrWhiteSpace(primero.Value)) return;
 
-        string codigo = primero.Value;
+        string codigo = primero.Value.Trim();
         MainThread.BeginInvokeOnMainThread(async () =>
         {
             try
@@ -206,12 +243,41 @@ public partial class SalidaMercaciasPage : ContentPage
         });
     }
 
+    private void OnEmpleadoPickerSelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (_viewModel.EmpleadoSeleccionado == null)
+            return;
+
+        _viewModel.CodigoEmpleadoBusqueda = string.Empty;
+
+        if (_viewModel.BuscarSeleccionarEmpleadoCommand.CanExecute(null))
+        {
+            _viewModel.BuscarSeleccionarEmpleadoCommand.Execute(null);
+        }
+    }
+
+    private void OnCodigoArticuloEntryFocused(object? sender, FocusEventArgs e)
+    {
+        if (!string.IsNullOrEmpty(_viewModel.CodigoBusqueda))
+        {
+            _viewModel.CodigoBusqueda = string.Empty;
+        }
+    }
+
+    private void OnCodigoArticuloEntryCompleted(object? sender, EventArgs e)
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            CantidadEntry?.Focus();
+        });
+    }
+
     private void OnBarcodesEmpleadoDetected(object sender, BarcodeDetectionEventArgs e)
     {
         var primero = e.Results?.FirstOrDefault();
         if (primero == null || string.IsNullOrWhiteSpace(primero.Value)) return;
 
-        string codigo = primero.Value;
+        string codigo = primero.Value.Trim();
         MainThread.BeginInvokeOnMainThread(async () =>
         {
             try
